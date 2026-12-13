@@ -19,6 +19,13 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Adicionar sdkmanager ao PATH
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER_DIR=$(dirname $(find $ANDROID_HOME/cmdline-tools -name sdkmanager | sort -V | tail -n 1))
+          echo "Usando sdkmanager em: $SDKMANAGER_DIR"
+          echo "$SDKMANAGER_DIR" >> $GITHUB_PATH
+
       - name: Aceitar licenças do Android SDK (já pré-instalado no runner)
         run: yes | sdkmanager --licenses || true
 
