@@ -32,6 +32,39 @@ class BleTester(
 
     fun maxSimultaneousReached(): Int = maxSimultaneousReached.get()
 
+    private var liveCallback: ScanCallback? = null
+
+    /**
+     * Busca contínua: vai reportando cada dispositivo BLE encontrado nas
+     * proximidades via onDeviceFound, até stopLiveScan() ser chamado.
+     * Use isso para listar os nomes automaticamente na tela, em vez de
+     * digitar o nome da placa manualmente.
+     */
+    fun startLiveScan(adapter: BluetoothAdapter, onDeviceFound: (BluetoothDevice) -> Unit) {
+        scanner = adapter.bluetoothLeScanner
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, scanResult: ScanResult) {
+                onDeviceFound(scanResult.device)
+            }
+            override fun onBatchScanResults(results: MutableList<ScanResult>) {
+                results.forEach { onDeviceFound(it.device) }
+            }
+        }
+        liveCallback = callback
+        try {
+            scanner?.startScan(callback)
+        } catch (e: SecurityException) {
+            // permissão ainda não concedida; a tela deve pedir antes de chamar isso
+        }
+    }
+
+    fun stopLiveScan() {
+        liveCallback?.let {
+            try { scanner?.stopScan(it) } catch (e: SecurityException) { }
+        }
+        liveCallback = null
+    }
+
     /** Escaneia por nome (ou MAC) até achar o device alvo ou expirar o timeout. */
     suspend fun scanForDevice(
         adapter: BluetoothAdapter,
